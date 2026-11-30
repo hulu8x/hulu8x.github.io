@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Disney+ Case Study: Problem & Solution — Prezi Interactive</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-canvas: #060a12;
+            --grid-color: rgba(56, 189, 248, 0.05);
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-canvas);
+            font-family: 'Inter', sans-serif;
+            color: #f8fafc;
+        }
+
+        .font-display {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        .font-digital {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Cosmic subtle background grid */
+        #viewport {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            cursor: grab;
+            background:
+                radial-gradient(circle at 50% 50%, rgba(15, 23, 42, 0.45) 0%, #04070e 100%),
+                linear-gradient(to right, var(--grid-color) 1px, transparent 1px),
+                linear-gradient(to bottom, var(--grid-color) 1px, transparent 1px);
+            background-size: 100% 100%, 80px 80px, 80px 80px;
+        }
+
+        #viewport:active {
+            cursor: grabbing;
+        }
+
+        /* Prezi World Stage */
+        #world {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            transform-origin: 0 0;
+            will-change: transform;
+        }
+
+        .smooth-camera {
+            transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* SVG Organic Tree Connectors Layer */
+        #connections-svg {
+            position: absolute;
+            top: -4500px;
+            left: -7000px;
+            width: 14000px;
+            height: 9000px;
+            pointer-events: none;
+            overflow: visible;
+        }
+
+        .conn-line {
+            fill: none;
+            stroke-linecap: round;
+            transition: stroke-opacity 0.5s ease, stroke-width 0.5s ease;
+        }
+
+        .conn-line.active-path {
+            stroke-opacity: 0.95 !important;
+            filter: drop-shadow(0 0 10px currentColor);
+        }
+
+        /* Prezi Spatial Nodes */
+        .prezi-node {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            cursor: pointer;
+            transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s ease, border-color 0.4s ease, opacity 0.5s ease, filter 0.5s ease;
+        }
+
+        .prezi-node:hover {
+            transform: translate(-50%, -50%) scale(1.02);
+            z-index: 40;
+        }
+
+        .prezi-node.is-focused {
+            z-index: 50;
+            opacity: 1 !important;
+            filter: none !important;
+        }
+
+        /* Dim unrelated nodes when presenting a specific slide */
+        body.presenting-slide .prezi-node:not(.is-focused) {
+            opacity: 0.22;
+            filter: blur(1.5px);
+        }
+
+        body.presenting-slide .prezi-node:not(.is-focused):hover {
+            opacity: 0.85;
+            filter: none;
+        }
+
+        /* Auto-hide Chrome / Navigation HUD during active slide presentation */
+        .hud-chrome {
+            transition: opacity 0.45s ease, transform 0.45s ease;
+        }
+
+        body.hud-hidden .hud-chrome-top {
+            opacity: 0;
+            transform: translateY(-24px);
+            pointer-events: none !important;
+        }
+
+        body.hud-hidden .hud-chrome-bottom {
+            opacity: 0;
+            transform: translate(-50%, 28px);
+            pointer-events: none !important;
+        }
+
+        body.hud-hidden .hud-chrome-right {
+            opacity: 0;
+            transform: translateX(24px);
+            pointer-events: none !important;
+        }
+
+        /* Subtle Ambient Digital Countdown Widget (Top-Right, Unobtrusive) */
+        #timer-widget {
+            background: rgba(9, 14, 26, 0.42);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+            opacity: 0.52;
+            transition: opacity 0.35s ease, background-color 0.35s ease, border-color 0.35s ease, transform 0.35s ease;
+        }
+
+        #timer-widget:hover {
+            opacity: 0.98;
+            background: rgba(9, 14, 26, 0.88);
+            border-color: rgba(56, 189, 248, 0.35);
+        }
+
+        #timer-widget.timer-warning {
+            border-color: rgba(251, 191, 36, 0.35);
+            opacity: 0.78;
+        }
+
+        #timer-widget.timer-critical {
+            border-color: rgba(251, 113, 133, 0.5);
+            opacity: 0.9;
+        }
+
+        /* Glassmorphism Cards */
+        .glass-panel {
+            background: rgba(13, 20, 36, 0.88);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+        }
+
+        .hud-glass {
+            background: rgba(9, 14, 26, 0.84);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+        }
+
+        /* Pulse Ring for Active Step */
+        @keyframes pulseRing {
+            0% { transform: translate(-50%, -50%) scale(0.98); opacity: 0.85; }
+            50% { transform: translate(-50%, -50%) scale(1.015); opacity: 0.35; }
+            100% { transform: translate(-50%, -50%) scale(0.98); opacity: 0.85; }
+        }
+
+        .focus-halo {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: calc(100% + 26px);
+            height: calc(100% + 26px);
+            border-radius: inherit;
+            border: 2px solid currentColor;
+            pointer-events: none;
+            animation: pulseRing 2.8s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Subtle Digital 10-Minute Countdown Timer (Fixed Top-Right) -->
+    <div id="timer-widget" class="group fixed top-4 right-4 z-50 rounded-xl px-3 py-1.5 flex items-center gap-2.5 shadow-lg" title="10-Minute Presentation Timer (Hover for controls, Key T to Start/Pause)">
+        <span id="timer-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500 transition-colors duration-300"></span>
+        <span id="timer-display" class="font-digital text-sm font-medium tracking-wider text-slate-300 transition-colors duration-300">
+            10:00
+        </span>
+        <div class="flex items-center gap-1 max-w-0 overflow-hidden opacity-0 group-hover:max-w-[70px] group-hover:opacity-100 transition-all duration-300 pl-0 group-hover:pl-1 border-l border-transparent group-hover:border-slate-700/70">
+            <button id="btn-timer-toggle" onclick="toggleCountdown()" class="p-1 rounded-md hover:bg-slate-800 text-slate-300 hover:text-sky-300 transition" title="Start / Pause Timer (Key T)">
+                <svg id="icon-timer-play" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/>
+                </svg>
+                <svg id="icon-timer-pause" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M5.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75A.75.75 0 007.25 3h-1.5zM12.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75a.75.75 0 00-.75-.75h-1.5z"/>
+                </svg>
+            </button>
+            <button onclick="resetCountdown()" class="p-1 rounded-md hover:bg-slate-800 text-slate-400 hover:text-white transition" title="Reset to 10:00">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Top Header HUD (Auto-hides during active slide presentation) -->
+    <header class="hud-chrome hud-chrome-top fixed top-4 left-4 right-36 sm:right-40 z-40 flex flex-wrap items-center justify-between gap-3 pointer-events-none">
+        <div class="hud-glass px-4 py-2 rounded-2xl flex items-center gap-3 pointer-events-auto shadow-xl">
+            <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center font-display font-bold text-sm text-white shadow-lg shadow-sky-500/25">
+                D+
+            </div>
+            <div>
+                <h1 class="text-sm font-bold tracking-tight text-white leading-tight">
+                    Disney+ Business Case: Problem & Solution
+                </h1>
+                <p class="text-[11px] text-slate-400 hidden sm:block">
+                    IELTS Business English • 8–10 Min Group Presentation • Move mouse to show controls
+                </p>
+            </div>
+        </div>
+
+        <!-- Quick Action Controls -->
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <button id="btn-overview" onclick="goToSlide(0)" class="hud-glass hover:bg-slate-800/90 text-slate-200 px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 transition shadow-lg border border-slate-700/60" title="Full Map Overview (Key O)">
+                <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                </svg>
+                <span>Overview</span>
+            </button>
+
+            <button onclick="openImageModal()" class="hud-glass hover:bg-slate-800/90 text-slate-200 px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 transition shadow-lg border border-slate-700/60" title="Change Current Slide Image">
+                <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                </svg>
+                <span class="hidden sm:inline">Edit Image</span>
+            </button>
+
+            <button id="btn-autoplay" onclick="toggleAutoplay()" class="hud-glass hover:bg-slate-800/90 text-slate-200 px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 transition shadow-lg border border-slate-700/60" title="Auto-Play Presentation">
+                <svg id="icon-play" class="w-4 h-4 text-emerald-400" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/>
+                </svg>
+                <span id="label-autoplay" class="hidden sm:inline">Auto-Play</span>
+            </button>
+
+            <div class="hud-glass rounded-xl p-1 flex items-center gap-1 shadow-lg border border-slate-700/60">
+                <button onclick="zoomBy(1.2)" class="p-1.5 hover:bg-slate-800 rounded-lg text-slate-300 transition" title="Zoom In (Up Arrow / +)">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                </button>
+                <button onclick="zoomBy(0.82)" class="p-1.5 hover:bg-slate-800 rounded-lg text-slate-300 transition" title="Zoom Out (Down Arrow / -)">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"/></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Interactive Prezi Viewport -->
+    <main id="viewport">
+        <div id="world" class="smooth-camera">
+            <!-- SVG Organic Tree Branch Curves Layer -->
+            <svg id="connections-svg" viewBox="-7000 -4500 14000 9000">
+                <defs>
+                    <marker id="flow-arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
+                        <path d="M 0 1 L 9 5 L 0 9 z" fill="#38bdf8" opacity="0.85" />
+                    </marker>
+                </defs>
+            </svg>
+            <!-- Nodes Layer -->
+            <div id="nodes-container"></div>
+        </div>
+    </main>
+
+    <!-- Radar Minimap (Bottom Right, Auto-hides during active slide presentation) -->
+    <div id="minimap" class="hud-chrome hud-chrome-right fixed bottom-20 right-4 z-40 w-40 h-24 hud-glass rounded-2xl overflow-hidden shadow-2xl border border-slate-700/60 hidden md:block cursor-pointer" title="Radar Minimap — Click to jump anywhere">
+        <canvas id="minimap-canvas" width="160" height="96" class="w-full h-full opacity-90"></canvas>
+        <div id="minimap-viewport" class="absolute border border-sky-400 bg-sky-400/15 rounded-sm pointer-events-none transition-all duration-150"></div>
+        <span class="absolute bottom-1 right-2 text-[9px] font-semibold tracking-wider uppercase text-slate-400">Radar Map</span>
+    </div>
+
+    <!-- Bottom Presentation Control Bar (Auto-hides during active slide presentation) -->
+    <nav class="hud-chrome hud-chrome-bottom fixed bottom-4 left-1/2 -translate-x-1/2 z-40 hud-glass px-4 py-2.5 rounded-2xl shadow-2xl border border-slate-700/70 flex items-center gap-3 w-[92vw] max-w-xl">
+        <button id="btn-prev" onclick="prevSlide()" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 disabled:opacity-35 transition" title="Previous Slide (Left Arrow)">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+
+        <div class="flex-1 flex flex-col gap-1">
+            <div class="flex items-center justify-between text-[11px] font-medium text-slate-400">
+                <span id="step-counter" class="font-digital text-slate-200">01 / 13</span>
+                <span id="zoom-readout" class="font-digital text-sky-400">19%</span>
+            </div>
+            <div id="progress-track" class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden cursor-pointer">
+                <div id="progress-fill" class="h-full bg-gradient-to-r from-sky-400 via-rose-400 to-emerald-400 rounded-full transition-all duration-300" style="width: 8%;"></div>
+            </div>
+        </div>
+
+        <button id="btn-next" onclick="nextSlide()" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-semibold flex items-center gap-1.5 shadow-lg shadow-sky-500/25 transition" title="Next Slide (Right Arrow / Space)">
+            <span>Next</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+        </button>
+    </nav>
+
+    <!-- Custom Modal for Changing Slide Illustration -->
+    <div id="image-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+        <div class="hud-glass rounded-2xl p-5 w-full max-w-md border border-slate-700 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-base font-bold text-white">Update Slide Illustration</h3>
+                <button onclick="closeImageModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <p class="text-xs text-slate-400 mb-3" id="modal-node-label">Selected Slide: Central Hub</p>
+
+            <label class="block text-xs font-medium text-slate-300 mb-1">Option 1: Paste Image URL</label>
+            <input id="input-image-url" type="url" placeholder="https://example.com/chart.png" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-sky-400 mb-3" />
+
+            <label class="block text-xs font-medium text-slate-300 mb-1">Option 2: Upload from Device</label>
+            <input id="input-image-file" type="file" accept="image/*" class="w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-sky-500/20 file:text-sky-300 hover:file:bg-sky-500/30 mb-4 cursor-pointer" />
+
+            <div class="flex items-center justify-end gap-2">
+                <button onclick="resetCurrentImage()" class="px-3 py-2 rounded-xl text-xs text-slate-300 hover:bg-slate-800 transition">Reset Default</button>
+                <button onclick="saveImageChange()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-white shadow-lg shadow-sky-500/25 transition">Save Image</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Core DOM References
+        const viewportEl = document.getElementById('viewport');
+        const worldEl = document.getElementById('world');
+        const svgLayer = document.getElementById('connections-svg');
+        const nodesContainer = document.getElementById('nodes-container');
+
+        // 10-Minute Digital Countdown Timer State & Functions
+        const TOTAL_SECONDS = 10 * 60;
+        let remainingSeconds = TOTAL_SECONDS;
+        let timerInterval = null;
+        let hasAutoStartedTimer = false;
+
+        function renderCountdown() {
+            const mins = Math.floor(remainingSeconds / 60);
+            const secs = remainingSeconds % 60;
+            const display = document.getElementById('timer-display');
+            const widget = document.getElementById('timer-widget');
+            const dot = document.getElementById('timer-dot');
+            if (!display || !widget || !dot) return;
+
+            display.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            widget.classList.remove('timer-warning', 'timer-critical');
+
+            if (remainingSeconds <= 30) {
+                widget.classList.add('timer-critical');
+                display.className = 'font-digital text-sm font-bold tracking-wider text-rose-400 transition-colors duration-300';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-400 animate-ping';
+            } else if (remainingSeconds <= 120) {
+                widget.classList.add('timer-warning');
+                display.className = 'font-digital text-sm font-semibold tracking-wider text-amber-300 transition-colors duration-300';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
+            } else if (timerInterval) {
+                display.className = 'font-digital text-sm font-medium tracking-wider text-sky-300 transition-colors duration-300';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+            } else {
+                display.className = 'font-digital text-sm font-medium tracking-wider text-slate-300 transition-colors duration-300';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-500';
+            }
+        }
+
+        function startCountdown() {
+            if (timerInterval) return;
+            document.getElementById('icon-timer-play').classList.add('hidden');
+            document.getElementById('icon-timer-pause').classList.remove('hidden');
+            timerInterval = setInterval(() => {
+                if (remainingSeconds > 0) {
+                    remainingSeconds--;
+                    renderCountdown();
+                } else {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+            }, 1000);
+            renderCountdown();
+        }
+
+        function pauseCountdown() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            document.getElementById('icon-timer-play').classList.remove('hidden');
+            document.getElementById('icon-timer-pause').classList.add('hidden');
+            renderCountdown();
+        }
+
+        function toggleCountdown() {
+            if (timerInterval) {
+                pauseCountdown();
+            } else {
+                startCountdown();
+            }
+        }
+
+        function resetCountdown() {
+            pauseCountdown();
+            remainingSeconds = TOTAL_SECONDS;
+            hasAutoStartedTimer = false;
+            renderCountdown();
+        }
+
+        // Auto-hide HUD controls during active slide presentation
+        let hudIdleTimer = null;
+        function triggerHudVisibility(forceShow = false) {
+            const isOverview = slides[currentSlideIndex]?.isOverview;
+            if (isOverview || forceShow) {
+                document.body.classList.remove('hud-hidden');
+                clearTimeout(hudIdleTimer);
+                if (!isOverview) {
+                    hudIdleTimer = setTimeout(() => {
+                        document.body.classList.add('hud-hidden');
+                    }, 2200);
+                }
+            } else {
+                document.body.classList.add('hud-hidden');
+            }
+        }
+
+        window.addEventListener('mousemove', () => {
+            if (!slides[currentSlideIndex]?.isOverview) {
+                triggerHudVisibility(true);
+            }
+        });
+
+        /* Helper: Draw organic tree-branch cubic Bezier curves in SVG */
+        function createCurvePath(x1, y1, x2, y2, color, width = 3, opacity = 0.55, id = '', isTrunkArrow = false) {
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            let d = '';
+            if (isTrunkArrow) {
+                const startX = x1 + 648;
+                const endX = x2 - 658;
+                const midX = (startX + endX) * 0.5;
+                const waveOffset = y2 >= y1 ? 150 : -150;
+                d = `M ${startX} ${y1} C ${midX} ${y1 + waveOffset}, ${midX} ${y2 - waveOffset}, ${endX} ${y2}`;
+                path.setAttribute('marker-end', 'url(#flow-arrow)');
+            } else {
+                const dx = x2 - x1;
+                const dy = y2 - y1;
+                const cp1x = x1 + dx * 0.15;
+                const cp1y = y1 + dy * 0.58;
+                const cp2x = x2 - dx * 0.35;
+                const cp2y = y2 - dy * 0.12;
+                d = `M ${x1} ${y1} C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${x2} ${y2}`;
+            }
+
+            path.setAttribute('d', d);
+            path.setAttribute('stroke', color);
+            path.setAttribute('stroke-width', width);
+            path.setAttribute('stroke-opacity', opacity);
+            path.classList.add('conn-line');
+            if (id) path.dataset.pathId = id;
+            svgLayer.appendChild(path);
+            return path;
+        }
+
+        /**
+         * Helper: Generate crisp themed placeholder illustration URLs
+         */
+        function makeVisual(bgHex, fgHex, label, dimensions = '800x900') {
+            return `https://placehold.co/${dimensions}/${bgHex}/${fgHex}?text=${encodeURIComponent(label)}`;
+        }
+
+        /**
+         * DATA STRUCTURE (Standard 16:9 PowerPoint Slide Size: 1280x720)
+         */
+        const mindMapData = {
+            id: 'root',
+            title: 'Disney+ Case Study',
+            subtitle: 'Company Background • Core Problems • Strategic Solutions',
+            image: makeVisual('0c1e35', '38bdf8', 'INSERT COVER VISUAL\n(Disney+ Overview)'),
+            x: -5400,
+            y: 0,
+            zoom: 0.88,
+            color: '#38bdf8',
+            highlights: [
+                { label: 'Focus', value: 'Problem & Solution Analysis' },
+                { label: 'Scope', value: 'Content Quality & Global Reach' },
+                { label: 'Structure', value: '3 Parts • 7 Core Slides' }
+            ],
+            branches: [
+                {
+                    id: 'b1',
+                    number: 'PART 01',
+                    title: 'Company Background',
+                    subtitle: 'Brand Identity, Global Reach & Content Ecosystem',
+                    image: makeVisual('082f49', '38bdf8', 'INSERT VISUAL\n(Part 01: Background)'),
+                    color: '#38bdf8',
+                    x: -3000,
+                    y: -50,
+                    zoom: 0.88,
+                    highlights: [
+                        { label: 'Slide 01', value: 'Company Background & Launch' },
+                        { label: 'Slide 02', value: 'Products, Hubs & Audience' }
+                    ],
+                    subBranches: [
+                        {
+                            id: 'b1-1',
+                            title: 'Slide 1: Company Background',
+                            subtitle: 'The Streaming Home for Entertainment',
+                            image: 'images/Gemini_Generated_Image_ji37tuji37tuji37.png',
+                            x: -3750,
+                            y: -960,
+                            zoom: 0.90,
+                            layout: 'map-feature',
+                            leaves: [
+                                { tag: 'What is Disney+', text: 'The streaming home for entertainment' },
+                                { tag: 'Launch & Origin', text: 'Launched in November 2019 by The Walt Disney Company in USA' },
+                                { tag: 'Global Coverage', text: '60+ countries and territories worldwide' },
+                                { tag: 'Multi-Platform', text: 'Smart TV, smartphone, tablet, web browsers' }
+                            ]
+                        },
+                        {
+                            id: 'b1-2',
+                            title: 'Slide 2: Products & Services',
+                            subtitle: 'Multi-Brand Entertainment Ecosystem',
+                            image: 'https://www.cnet.com/wp-content/uploads/sites/2/b2ff05aa-e55e-4aaf-974e-3b7ba7ae1c43.jpg?resize=1536,1034',
+                            x: -2250,
+                            y: 960,
+                            zoom: 0.90,
+                            layout: 'landscape-feature',
+                            leaves: [
+                                {
+                                    tag: 'Core Content Hubs',
+                                    text: 'Disney • Pixar • Marvel • Star Wars • National Geographic • Hulu • ESPN',
+                                    badges: ['Disney', 'Pixar', 'Marvel', 'Star Wars', 'Nat Geo', 'Hulu', 'ESPN']
+                                },
+                                {
+                                    tag: 'Targeted Audience',
+                                    text: '“There is something for everyone” — spanning kids, teens, adults & families'
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    id: 'b2',
+                    number: 'PART 02',
+                    title: 'Problems',
+                    subtitle: 'Creative Quality & Global Coverage Challenges',
+                    image: makeVisual('4c0519', 'fb7185', 'INSERT VISUAL\n(Part 02: Core Problems)'),
+                    color: '#fb7185',
+                    x: -100,
+                    y: 55,
+                    zoom: 0.88,
+                    highlights: [
+                        { label: 'Problem 01', value: 'Reduced Content Quality' },
+                        { label: 'Problem 02', value: 'Limited Global Coverage' }
+                    ],
+                    subBranches: [
+                        {
+                            id: 'b2-1',
+                            title: 'Slide 3: Problem 1 — Reduced Content Quality',
+                            subtitle: '4 Key Areas of Creative & Production Decline',
+                            image: makeVisual('1f121d', 'fb7185', 'INSERT VISUAL\n(Content Quality Issues)'),
+                            x: -820,
+                            y: -960,
+                            zoom: 0.90,
+                            layout: 'grid',
+                            leaves: [
+                                { tag: '01 • Animation', text: 'Declining originality and visual impact' },
+                                { tag: '02 • Live Action', text: 'Over-reliance on repetitive remakes' },
+                                { tag: '03 • Casting of Characters', text: 'Controversial casting choices sparking backlash' },
+                                { tag: '04 • Quality of Movies', text: 'Inconsistent storytelling and production standards' }
+                            ]
+                        },
+                        {
+                            id: 'b2-2',
+                            title: 'Slide 4: Problem 2 — Limited Global Coverage',
+                            subtitle: '3 Structural Barriers to Worldwide Adoption',
+                            image: 'images/notavailable.jpg',
+                            x: 620,
+                            y: 960,
+                            zoom: 0.90,
+                            layout: 'widescreen-problem',
+                            leaves: [
+                                { tag: '1. Incomplete Global Footprint', text: 'Unavailable in major markets (China, Russia, Vietnam, etc.) due to regulation, geopolitics & business decisions' },
+                                { tag: '2. Fragmented Content Libraries', text: 'Same Disney+, different catalogue in each country; key titles locked by regional licenses' },
+                                { tag: '3. Localization Gaps', text: 'Missing local-language dubbing, one-size-fits-all pricing & strong, cheaper local competitors' }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    id: 'b3',
+                    number: 'PART 03',
+                    title: 'Solutions & Benefits',
+                    subtitle: 'Actionable Strategy & Expected Business Impact',
+                    image: makeVisual('064e3b', '34d399', 'INSERT VISUAL\n(Part 03: Strategy & Impact)'),
+                    color: '#34d399',
+                    x: 2800,
+                    y: -45,
+                    zoom: 0.88,
+                    highlights: [
+                        { label: 'Slide 05', value: 'Solution 1: Original Programmes' },
+                        { label: 'Slide 06', value: 'Solution 2: Go Local, Reach Everywhere' },
+                        { label: 'Slide 07', value: 'Benefits: Bigger, Closer, Stronger' }
+                    ],
+                    subBranches: [
+                        {
+                            id: 'b3-1',
+                            title: 'Slide 5: Solution 1 — Original Content',
+                            subtitle: 'Prioritizing Fresh Storytelling Over Sequels',
+                            image: makeVisual('0f172a', '34d399', 'INSERT VISUAL\n(Hannah Montana & Suite Life)'),
+                            x: 2050,
+                            y: -980,
+                            zoom: 0.90,
+                            layout: 'list',
+                            leaves: [
+                                { tag: 'Core Strategy', text: 'Make more original programmes that feel fresh, rather than relying mainly on sequels' },
+                                { tag: 'Proven Benchmarks', text: 'The Suite Life on Deck & Hannah Montana — iconic originals that built lasting fan loyalty' }
+                            ]
+                        },
+                        {
+                            id: 'b3-2',
+                            title: 'Slide 6: Solution 2 — Limited Global Coverage',
+                            subtitle: 'Go Local, Reach Everywhere',
+                            image: 'images/Solution2.png',
+                            x: 3550,
+                            y: -980,
+                            zoom: 0.90,
+                            layout: 'portrait-solution',
+                            leaves: [
+                                { tag: '1. Widen the Footprint', text: 'Stay close to fans in closed markets (local TV, social media clips, music platforms) & partner with device makers for pre-installed apps' },
+                                { tag: '2. Fix Fragmented Libraries', text: 'Make shows with local writers, actors & production companies; own global rights so titles are not locked by region' },
+                                { tag: '3. Close Localization Gap', text: 'Invest in regional originals (K-dramas, anime, Latin American series) & scale AI dubbing/subtitles with human checks' }
+                            ]
+                        },
+                        {
+                            id: 'b3-3',
+                            title: 'Slide 7: Expected Benefits',
+                            subtitle: 'Bigger, Closer, Stronger',
+                            image: 'images/benefit7.png',
+                            x: 2800,
+                            y: 980,
+                            zoom: 0.90,
+                            layout: 'portrait-benefits',
+                            leaves: [
+                                { tag: '1. More Customers, More Revenue', text: 'New markets, easier sign-up (pre-installed apps) & converting local-platform fans into paying subscribers' },
+                                { tag: '2. Happier Customers, Fewer Cancellations', text: 'More content people want in their own language & consistent service quality in every country' },
+                                { tag: '3. A Stronger Global Brand', text: 'Feels local to compete with local rivals, less dependence on the US market & local hits can travel the world' }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        };
+
+        // Load user-saved custom images from localStorage
+        const STORAGE_KEY = 'disney_prezi_en_v4';
+        let customImages = {};
+        try {
+            customImages = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        } catch (e) {
+            customImages = {};
+        }
+
+        function getNodeImage(nodeId, fallbackUrl) {
+            return customImages[nodeId] || fallbackUrl;
+        }
+
+        // Build linear Prezi tour sequence (Slides Only — No Notes or Scripts)
+        const slides = [];
+
+        slides.push({
+            id: 'overview',
+            nodeId: 'root',
+            isOverview: true,
+            image: mindMapData.image,
+            x: -925,
+            y: 0,
+            zoom: 0.135,
+            title: 'Disney+ Case Study: Full Map'
+        });
+
+        slides.push({
+            id: 'slide-root',
+            nodeId: 'root',
+            isOverview: false,
+            image: mindMapData.image,
+            x: mindMapData.x,
+            y: mindMapData.y,
+            zoom: mindMapData.zoom,
+            title: mindMapData.title
+        });
+
+        mindMapData.branches.forEach(branch => {
+            slides.push({
+                id: `slide-${branch.id}`,
+                nodeId: branch.id,
+                branchId: branch.id,
+                isOverview: false,
+                image: branch.image,
+                x: branch.x,
+                y: branch.y,
+                zoom: branch.zoom,
+                title: `${branch.number}: ${branch.title}`
+            });
+
+            branch.subBranches.forEach(sub => {
+                slides.push({
+                    id: `slide-${sub.id}`,
+                    nodeId: sub.id,
+                    branchId: branch.id,
+                    isOverview: false,
+                    image: sub.image,
+                    x: sub.x,
+                    y: sub.y,
+                    zoom: sub.zoom,
+                    title: sub.title
+                });
+            });
+        });
+
+        slides.push({
+            id: 'conclusion',
+            nodeId: 'root',
+            isOverview: true,
+            image: mindMapData.image,
+            x: -925,
+            y: 0,
+            zoom: 0.135,
+            title: 'Conclusion & Q&A'
+        });
+
+        // Camera & UI State
+        const camera = { x: -925, y: 0, zoom: 0.135 };
+        let currentSlideIndex = 0;
+        let isDragging = false;
+        let dragStart = { x: 0, y: 0 };
+        let cameraStart = { x: 0, y: 0 };
+        let autoplayTimer = null;
+
+        /**
+         * Helper: Render the dedicated interactive illustration slot on each 1280x720 PowerPoint slide
+         */
+        function renderVisualFrame(nodeId, imageUrl, altText, accentColor, customContainerClass = '') {
+            const containerClass = customContainerClass || 'group/img relative w-full md:w-[500px] shrink-0 h-[320px] md:h-full rounded-2xl overflow-hidden border border-white/15 bg-slate-950/90 cursor-pointer flex items-center justify-center';
+            const fallbackUrl = makeVisual('0f172a', '7dd3fc', 'Disney+ Content Hubs');
+            return `
+                <div onclick="event.stopPropagation(); openImageModalFor('${nodeId}')"
+                     class="${containerClass}"
+                     title="Click to insert or change illustration">
+                    <img id="img-node-${nodeId}" src="${getNodeImage(nodeId, imageUrl)}" alt="${altText}" onerror="this.onerror=null;this.src='${fallbackUrl}';" class="w-full h-full object-cover transition-transform duration-500 group-hover/img:scale-[1.03]" />
+                    <div class="absolute inset-0 bg-slate-950/55 opacity-0 group-hover/img:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center p-6 text-center">
+                        <span class="px-4 py-2 rounded-xl text-sm font-semibold text-white shadow-lg flex items-center gap-2" style="background:${accentColor}dd">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                            </svg>
+                            Insert / Change Image
+                        </span>
+                    </div>
+                </div>
+            `;
+        }
+
+        /**
+         * Render standard 16:9 PowerPoint-sized (1280x720) scientific slides onto the Prezi Canvas
+         */
+        function buildCanvas() {
+            // 1. Root Node (1280x720 PowerPoint 16:9 Slide)
+            const rootDiv = document.createElement('div');
+            rootDiv.id = 'node-root';
+            rootDiv.className = 'prezi-node glass-panel rounded-[32px] p-9 w-[1280px] h-[720px] border-2 border-sky-400/60 shadow-2xl flex flex-col';
+            rootDiv.style.left = `${mindMapData.x}px`;
+            rootDiv.style.top = `${mindMapData.y}px`;
+            rootDiv.style.color = '#38bdf8';
+
+            const rootHighlightsHTML = mindMapData.highlights.map(item => `
+                <div class="flex items-center justify-between px-5 py-4 rounded-2xl bg-slate-900/85 border border-slate-700/60">
+                    <span class="text-sm font-bold uppercase tracking-wider text-sky-400">${item.label}</span>
+                    <span class="text-base font-semibold text-slate-100">${item.value}</span>
+                </div>
+            `).join('');
+
+            rootDiv.innerHTML = `
+                <div class="flex-1 flex flex-col md:flex-row items-stretch gap-8 h-full">
+                    ${renderVisualFrame('root', mindMapData.image, mindMapData.title, '#0284c7', false)}
+                    <div class="flex-1 flex flex-col justify-between py-2">
+                        <div>
+                            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-500/20 text-sky-300 text-xs font-bold uppercase tracking-widest mb-5 border border-sky-400/30">
+                                IELTS Business English • Presentation
+                            </div>
+                            <h2 class="font-display text-5xl font-bold text-white leading-tight mb-4">
+                                ${mindMapData.title}
+                            </h2>
+                            <p class="text-lg text-slate-300 leading-relaxed mb-6">
+                                ${mindMapData.subtitle}
+                            </p>
+                        </div>
+                        <div class="space-y-3.5">
+                            ${rootHighlightsHTML}
+                        </div>
+                    </div>
+                </div>
+            `;
+            rootDiv.addEventListener('click', (e) => {
+                e.stopPropagation();
+                jumpToNode('root');
+            });
+            nodesContainer.appendChild(rootDiv);
+
+            // 2. Main Tree Branches (Parts 1, 2, 3 — 1280x720 PowerPoint 16:9 Slides)
+            mindMapData.branches.forEach((branch, idx) => {
+                const prevNode = idx === 0 ? mindMapData : mindMapData.branches[idx - 1];
+                createCurvePath(prevNode.x, prevNode.y, branch.x, branch.y, branch.color, 6.5, 0.78, branch.id, true);
+
+                const bDiv = document.createElement('div');
+                bDiv.id = `node-${branch.id}`;
+                bDiv.className = 'prezi-node glass-panel rounded-[32px] p-9 w-[1280px] h-[720px] border-2 shadow-xl flex flex-col';
+                bDiv.style.left = `${branch.x}px`;
+                bDiv.style.top = `${branch.y}px`;
+                bDiv.style.borderColor = `${branch.color}88`;
+                bDiv.style.color = branch.color;
+
+                const branchHighlightsHTML = branch.highlights.map(item => `
+                    <div class="flex items-center justify-between px-5 py-4 rounded-2xl bg-slate-900/85 border border-slate-700/60">
+                        <span class="text-sm font-bold uppercase tracking-wider" style="color:${branch.color}">${item.label}</span>
+                        <span class="text-base font-semibold text-slate-100">${item.value}</span>
+                    </div>
+                `).join('');
+
+                bDiv.innerHTML = `
+                    <div class="flex-1 flex flex-col md:flex-row items-stretch gap-8 h-full">
+                        ${renderVisualFrame(branch.id, branch.image, branch.title, branch.color)}
+                        <div class="flex-1 flex flex-col justify-between py-2">
+                            <div>
+                                <div class="flex items-center justify-between mb-5">
+                                    <span class="text-sm font-display font-bold px-4 py-1.5 rounded-xl tracking-wider" style="background:${branch.color}26; color:${branch.color}">
+                                        ${branch.number}
+                                    </span>
+                                    <span class="text-sm font-semibold text-slate-400">${branch.subBranches.length} Slides</span>
+                                </div>
+                                <h3 class="font-display text-5xl font-bold text-white leading-tight mb-3">
+                                    ${branch.title}
+                                </h3>
+                                <p class="text-lg font-medium mb-6" style="color:${branch.color}">
+                                    ${branch.subtitle}
+                                </p>
+                            </div>
+                            <div class="space-y-3.5">
+                                ${branchHighlightsHTML}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                bDiv.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    jumpToNode(branch.id);
+                });
+                nodesContainer.appendChild(bDiv);
+
+                // 3. Detailed Content Slides (1280x720 PowerPoint 16:9 Slides)
+                branch.subBranches.forEach(sub => {
+                    createCurvePath(branch.x, branch.y, sub.x, sub.y, branch.color, 4, 0.52, sub.id, false);
+
+                    const sDiv = document.createElement('div');
+                    sDiv.id = `node-${sub.id}`;
+                    sDiv.className = 'prezi-node glass-panel rounded-[32px] p-9 w-[1280px] h-[720px] border-2 shadow-2xl flex flex-col';
+                    sDiv.style.left = `${sub.x}px`;
+                    sDiv.style.top = `${sub.y}px`;
+                    sDiv.style.borderColor = `${branch.color}77`;
+                    sDiv.style.color = branch.color;
+
+                    if (sub.layout === 'map-feature') {
+                        // Exact 1.414:1 landscape map container (735px x 520px) + balanced 449px 4-card insight stack
+                        const mapFrameClass = 'group/img relative w-[735px] h-[520px] shrink-0 rounded-2xl overflow-hidden border border-sky-400/35 bg-[#19234c] shadow-[0_20px_50px_rgba(56,189,248,0.20)] cursor-pointer flex items-center justify-center';
+                        const mapCardsHTML = sub.leaves.map((leaf, index) => `
+                            <div class="bg-slate-900/85 px-5 py-3 rounded-2xl border border-slate-700/60 flex-1 flex flex-col justify-center">
+                                <div class="flex items-center justify-between gap-2 mb-1">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-2 h-2 rounded-full shrink-0" style="background:${branch.color}"></span>
+                                        <span class="text-xs font-bold uppercase tracking-wider" style="color:${branch.color}">
+                                            ${leaf.tag}
+                                        </span>
+                                    </div>
+                                    <span class="font-digital text-[11px] font-semibold text-slate-500">0${index + 1}</span>
+                                </div>
+                                <p class="text-[15.5px] text-slate-100 leading-snug pl-4">
+                                    ${leaf.text}
+                                </p>
+                            </div>
+                        `).join('');
+
+                        sDiv.innerHTML = `
+                            <div class="flex-1 flex flex-col justify-between h-full">
+                                <!-- Top Header Bar -->
+                                <div class="flex items-end justify-between border-b border-slate-800 pb-3.5 mb-4">
+                                    <div>
+                                        <span class="text-xs font-bold uppercase tracking-widest block mb-1" style="color:${branch.color}">
+                                            ${branch.number} • ${branch.title}
+                                        </span>
+                                        <h4 class="font-display text-4xl font-bold text-white leading-none">
+                                            ${sub.title}
+                                        </h4>
+                                    </div>
+                                    <p class="text-base font-medium text-slate-300">
+                                        ${sub.subtitle}
+                                    </p>
+                                </div>
+
+                                <!-- Main Body: 1.414:1 World Availability Map (Left) + 4 Key Facts (Right) -->
+                                <div class="flex-1 flex items-center gap-6">
+                                    ${renderVisualFrame(sub.id, sub.image, sub.title, branch.color, mapFrameClass)}
+                                    <div class="flex-1 h-[520px] flex flex-col justify-between gap-3">
+                                        ${mapCardsHTML}
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    } else if (sub.layout === 'landscape-feature') {
+                        // Calculated 1536:1034 (1.4855:1) exact aspect frame (762px x 513px) + balanced 418px right insight column
+                        const landscapeFrameClass = 'group/img relative w-[762px] h-[513px] shrink-0 rounded-2xl overflow-hidden border border-sky-400/25 bg-slate-950 shadow-[0_18px_45px_rgba(2,132,199,0.18)] cursor-pointer flex items-center justify-center';
+                        const featureCardsHTML = sub.leaves.map(leaf => {
+                            const badgesHTML = leaf.badges
+                                ? `<div class="flex flex-wrap gap-2 mt-3 pl-5">
+                                    ${leaf.badges.map(b => `<span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-500/15 text-sky-200 border border-sky-400/25">${b}</span>`).join('')}
+                                   </div>`
+                                : '';
+                            return `
+                                <div class="bg-slate-900/85 px-5 py-5 rounded-2xl border border-slate-700/60 flex-1 flex flex-col justify-center">
+                                    <div class="flex items-center gap-2.5 mb-2">
+                                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${branch.color}"></span>
+                                        <span class="text-sm font-bold uppercase tracking-wider" style="color:${branch.color}">
+                                            ${leaf.tag}
+                                        </span>
+                                    </div>
+                                    <p class="text-[16px] text-slate-100 leading-relaxed pl-5">
+                                        ${leaf.text}
+                                    </p>
+                                    ${badgesHTML}
+                                </div>
+                            `;
+                        }).join('');
+
+                        sDiv.innerHTML = `
+                            <div class="flex-1 flex flex-col justify-between h-full">
+                                <!-- Top Header Bar -->
+                                <div class="flex items-end justify-between border-b border-slate-800 pb-3.5 mb-5">
+                                    <div>
+                                        <span class="text-xs font-bold uppercase tracking-widest block mb-1" style="color:${branch.color}">
+                                            ${branch.number} • ${branch.title}
+                                        </span>
+                                        <h4 class="font-display text-4xl font-bold text-white leading-none">
+                                            ${sub.title}
+                                        </h4>
+                                    </div>
+                                    <p class="text-base font-medium text-slate-300">
+                                        ${sub.subtitle}
+                                    </p>
+                                </div>
+
+                                <!-- Main Body: Exact 1536:1034 Landscape Visual (Left) + Structured Key Takeaways (Right) -->
+                                <div class="flex-1 flex items-center gap-7">
+                                    ${renderVisualFrame(sub.id, sub.image, sub.title, branch.color, landscapeFrameClass)}
+                                    <div class="flex-1 h-[513px] flex flex-col justify-between gap-4">
+                                        ${featureCardsHTML}
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    } else if (sub.layout === 'widescreen-problem') {
+                        // Exact 16:9 widescreen frame (756px x 425px) for images/notavailable.jpg + bottom highlight strip (532px total height)
+                        const widescreenFrameClass = 'group/img relative w-[756px] h-[425px] shrink-0 rounded-2xl overflow-hidden border-2 border-rose-400/40 bg-white shadow-[0_20px_50px_rgba(244,63,94,0.22)] cursor-pointer flex items-center justify-center';
+                        const barrierCardsHTML = sub.leaves.map(leaf => `
+                            <div class="bg-slate-900/85 px-4 py-3.5 rounded-2xl border border-slate-700/60 flex-1 flex flex-col justify-center">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${branch.color}"></span>
+                                    <span class="text-xs font-bold uppercase tracking-wider" style="color:${branch.color}">
+                                        ${leaf.tag}
+                                    </span>
+                                </div>
+                                <p class="text-[14.5px] text-slate-100 leading-snug pl-4">
+                                    ${leaf.text}
+                                </p>
+                            </div>
+                        `).join('');
+
+                        sDiv.innerHTML = `
+                            <div class="flex-1 flex flex-col justify-between h-full">
+                                <!-- Top Header Bar -->
+                                <div class="flex items-end justify-between border-b border-slate-800 pb-3.5 mb-4">
+                                    <div>
+                                        <span class="text-xs font-bold uppercase tracking-widest block mb-1" style="color:${branch.color}">
+                                            ${branch.number} • ${branch.title}
+                                        </span>
+                                        <h4 class="font-display text-4xl font-bold text-white leading-none">
+                                            ${sub.title}
+                                        </h4>
+                                    </div>
+                                    <p class="text-base font-medium text-slate-300">
+                                        ${sub.subtitle}
+                                    </p>
+                                </div>
+
+                                <!-- Main Body: Exact 16:9 Visual + Caption Strip (Left) & 3 Structural Barriers (Right) -->
+                                <div class="flex-1 flex items-center gap-6">
+                                    <div class="w-[756px] h-[532px] shrink-0 flex flex-col justify-between">
+                                        ${renderVisualFrame(sub.id, sub.image, sub.title, branch.color, widescreenFrameClass)}
+                                        <div class="h-[95px] px-5 py-3 rounded-2xl bg-rose-950/35 border border-rose-400/25 flex items-center justify-between gap-4">
+                                            <div class="flex items-center gap-3">
+                                                <span class="w-2.5 h-2.5 rounded-full bg-rose-400 animate-pulse shrink-0"></span>
+                                                <div>
+                                                    <div class="text-[11px] font-bold uppercase tracking-wider text-rose-300">Direct User Friction</div>
+                                                    <div class="text-sm font-semibold text-white">“This item isn’t available in your country” — Geo-blocked on App Stores</div>
+                                                </div>
+                                            </div>
+                                            <div class="flex items-center gap-2 shrink-0">
+                                                <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-500/20 text-rose-200 border border-rose-400/30">Geo-Blocks</span>
+                                                <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-500/20 text-rose-200 border border-rose-400/30">Licensing</span>
+                                                <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-500/20 text-rose-200 border border-rose-400/30">Pricing</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="flex-1 h-[532px] flex flex-col justify-between gap-3.5">
+                                        ${barrierCardsHTML}
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    } else if (sub.layout === 'portrait-solution') {
+                        // Exact 9:16 portrait frame (365px x 648px) spanning full inner height for images/Solution2.png
+                        const portraitFrameClass = 'group/img relative w-[365px] h-[648px] shrink-0 rounded-2xl overflow-hidden border-2 border-emerald-400/35 bg-slate-950 shadow-[0_20px_50px_rgba(52,211,153,0.22)] cursor-pointer flex items-center justify-center';
+                        const solutionCardsHTML = sub.leaves.map((leaf, index) => `
+                            <div class="bg-slate-900/85 px-6 py-4 rounded-2xl border border-slate-700/60 flex-1 flex flex-col justify-center">
+                                <div class="flex items-center justify-between gap-2 mb-1.5">
+                                    <div class="flex items-center gap-2.5">
+                                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${branch.color}"></span>
+                                        <span class="text-sm font-bold uppercase tracking-wider" style="color:${branch.color}">
+                                            ${leaf.tag}
+                                        </span>
+                                    </div>
+                                    <span class="font-digital text-xs font-semibold text-emerald-400/70">STEP 0${index + 1}</span>
+                                </div>
+                                <p class="text-[16px] text-slate-100 leading-relaxed pl-5">
+                                    ${leaf.text}
+                                </p>
+                            </div>
+                        `).join('');
+
+                        sDiv.innerHTML = `
+                            <div class="flex-1 flex items-stretch gap-8 h-full">
+                                <!-- Left Column: Full-Height 9:16 Portrait Visual (365px x 648px) -->
+                                ${renderVisualFrame(sub.id, sub.image, sub.title, branch.color, portraitFrameClass)}
+
+                                <!-- Right Column: Header + 3 Expanded Action Cards (811px x 648px) -->
+                                <div class="flex-1 flex flex-col justify-between h-full">
+                                    <div class="border-b border-slate-800 pb-4 mb-4">
+                                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                                            <span class="text-xs font-bold uppercase tracking-widest" style="color:${branch.color}">
+                                                ${branch.number} • ${branch.title}
+                                            </span>
+                                            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
+                                                Localization & Global Expansion
+                                            </span>
+                                        </div>
+                                        <h4 class="font-display text-4xl font-bold text-white leading-tight">
+                                            ${sub.title}
+                                        </h4>
+                                        <p class="text-base font-medium text-emerald-300/90 mt-1">
+                                            ${sub.subtitle}
+                                        </p>
+                                    </div>
+                                    <div class="flex-1 flex flex-col justify-between gap-3.5">
+                                        ${solutionCardsHTML}
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    } else if (sub.layout === 'portrait-benefits') {
+                        // Exact 3:4 portrait frame (486px x 648px) spanning full inner height for images/benefit7.png
+                        const benefitFrameClass = 'group/img relative w-[486px] h-[648px] shrink-0 rounded-2xl overflow-hidden border-2 border-teal-400/35 bg-slate-950 shadow-[0_20px_50px_rgba(45,212,191,0.22)] cursor-pointer flex items-center justify-center';
+                        const benefitCardsHTML = sub.leaves.map((leaf, index) => `
+                            <div class="bg-slate-900/85 px-6 py-4 rounded-2xl border border-slate-700/60 flex-1 flex flex-col justify-center">
+                                <div class="flex items-center justify-between gap-2 mb-1.5">
+                                    <div class="flex items-center gap-2.5">
+                                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${branch.color}"></span>
+                                        <span class="text-sm font-bold uppercase tracking-wider" style="color:${branch.color}">
+                                            ${leaf.tag}
+                                        </span>
+                                    </div>
+                                    <span class="font-digital text-xs font-semibold text-teal-400/75">IMPACT 0${index + 1}</span>
+                                </div>
+                                <p class="text-[15.5px] text-slate-100 leading-relaxed pl-5">
+                                    ${leaf.text}
+                                </p>
+                            </div>
+                        `).join('');
+
+                        sDiv.innerHTML = `
+                            <div class="flex-1 flex items-stretch gap-8 h-full">
+                                <!-- Left Column: Full-Height 3:4 Portrait Visual (486px x 648px) -->
+                                ${renderVisualFrame(sub.id, sub.image, sub.title, branch.color, benefitFrameClass)}
+
+                                <!-- Right Column: Header + 3 Expected Benefit Cards (690px x 648px) -->
+                                <div class="flex-1 flex flex-col justify-between h-full">
+                                    <div class="border-b border-slate-800 pb-4 mb-4">
+                                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                                            <span class="text-xs font-bold uppercase tracking-widest" style="color:${branch.color}">
+                                                ${branch.number} • ${branch.title}
+                                            </span>
+                                            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-teal-500/15 text-teal-300 border border-teal-400/25">
+                                                Strategic Outcomes
+                                            </span>
+                                        </div>
+                                        <h4 class="font-display text-4xl font-bold text-white leading-tight">
+                                            ${sub.title}
+                                        </h4>
+                                        <p class="text-base font-medium text-teal-300/90 mt-1">
+                                            ${sub.subtitle}
+                                        </p>
+                                    </div>
+                                    <div class="flex-1 flex flex-col justify-between gap-3.5">
+                                        ${benefitCardsHTML}
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        const isGrid = sub.layout === 'grid';
+                        const itemsContainerClass = isGrid ? 'grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1' : 'flex flex-col justify-center gap-4 flex-1';
+
+                        const leavesHTML = sub.leaves.map(leaf => `
+                            <div class="bg-slate-900/85 px-5 py-4 rounded-2xl border border-slate-700/60 flex flex-col justify-center">
+                                <div class="flex items-center gap-2.5 mb-1.5">
+                                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${branch.color}"></span>
+                                    <span class="text-sm font-bold uppercase tracking-wide" style="color:${branch.color}">
+                                        ${leaf.tag}
+                                    </span>
+                                </div>
+                                <p class="text-[16px] text-slate-100 leading-relaxed pl-5">
+                                    ${leaf.text}
+                                </p>
+                            </div>
+                        `).join('');
+
+                        sDiv.innerHTML = `
+                            <div class="flex-1 flex flex-col md:flex-row items-stretch gap-8 h-full">
+                                ${renderVisualFrame(sub.id, sub.image, sub.title, branch.color)}
+                                <div class="flex-1 flex flex-col justify-between py-1">
+                                    <div class="mb-4 border-b border-slate-800 pb-4">
+                                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                                            <span class="text-xs font-bold uppercase tracking-widest" style="color:${branch.color}">
+                                                ${branch.number} • ${branch.title}
+                                            </span>
+                                        </div>
+                                        <h4 class="font-display text-3xl font-bold text-white leading-snug">
+                                            ${sub.title}
+                                        </h4>
+                                        <p class="text-sm text-slate-400 mt-1">
+                                            ${sub.subtitle}
+                                        </p>
+                                    </div>
+                                    <div class="${itemsContainerClass}">
+                                        ${leavesHTML}
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                    sDiv.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        jumpToNode(sub.id);
+                    });
+                    nodesContainer.appendChild(sDiv);
+                });
+            });
+        }
+
+        function updateCameraTransform(smooth = true) {
+            if (smooth) {
+                worldEl.classList.add('smooth-camera');
+            } else {
+                worldEl.classList.remove('smooth-camera');
+            }
+            worldEl.style.transform = `translate3d(${-camera.x * camera.zoom}px, ${-camera.y * camera.zoom}px, 0) scale(${camera.zoom})`;
+            const zoomReadout = document.getElementById('zoom-readout');
+            if (zoomReadout) {
+                zoomReadout.textContent = `${Math.round(camera.zoom * 100)}%`;
+            }
+            updateMinimapViewport();
+        }
+
+        function goToSlide(index) {
+            if (index < 0) index = 0;
+            if (index >= slides.length) index = slides.length - 1;
+            currentSlideIndex = index;
+
+            // Automatically start the 10-minute presentation timer when entering the first slide
+            if (index > 0 && !hasAutoStartedTimer) {
+                hasAutoStartedTimer = true;
+                startCountdown();
+            }
+
+            const slide = slides[index];
+            const responsiveFactor = window.innerWidth < 640 ? 0.30 : (window.innerWidth < 1024 ? 0.62 : 1);
+            camera.x = slide.x;
+            camera.y = slide.y;
+            camera.zoom = slide.zoom * responsiveFactor;
+
+            updateCameraTransform(true);
+            updateUI(slide);
+
+            if (slide.isOverview) {
+                document.body.classList.remove('presenting-slide');
+                triggerHudVisibility(true);
+            } else {
+                document.body.classList.add('presenting-slide');
+                triggerHudVisibility(false);
+            }
+        }
+
+        function jumpToNode(nodeId) {
+            const idx = slides.findIndex(s => s.nodeId === nodeId && !s.isOverview);
+            if (idx !== -1) {
+                goToSlide(idx);
+            }
+        }
+
+        function nextSlide() {
+            if (currentSlideIndex < slides.length - 1) {
+                goToSlide(currentSlideIndex + 1);
+            } else {
+                goToSlide(0);
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlideIndex > 0) {
+                goToSlide(currentSlideIndex - 1);
+            }
+        }
+
+        function zoomBy(factor) {
+            camera.zoom = Math.min(2.4, Math.max(0.11, camera.zoom * factor));
+            updateCameraTransform(true);
+        }
+
+        function updateUI(slide) {
+            const pct = ((currentSlideIndex + 1) / slides.length) * 100;
+            const progressFill = document.getElementById('progress-fill');
+            const stepCounter = document.getElementById('step-counter');
+            const btnPrev = document.getElementById('btn-prev');
+
+            if (progressFill) progressFill.style.width = `${pct}%`;
+            if (stepCounter) {
+                stepCounter.textContent = `${String(currentSlideIndex + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
+            }
+            if (btnPrev) btnPrev.disabled = currentSlideIndex === 0;
+
+            document.querySelectorAll('.focus-halo').forEach(el => el.remove());
+            document.querySelectorAll('.prezi-node').forEach(el => el.classList.remove('is-focused'));
+
+            if (!slide.isOverview) {
+                const activeNode = document.getElementById(`node-${slide.nodeId}`);
+                if (activeNode) {
+                    activeNode.classList.add('is-focused');
+                    const halo = document.createElement('div');
+                    halo.className = 'focus-halo';
+                    activeNode.appendChild(halo);
+                }
+            }
+
+            document.querySelectorAll('.conn-line').forEach(line => {
+                line.classList.remove('active-path');
+                if (slide.branchId && (line.dataset.pathId === slide.branchId || line.dataset.pathId === slide.nodeId)) {
+                    line.classList.add('active-path');
+                }
+            });
+        }
+
+        function toggleAutoplay() {
+            const labelEl = document.getElementById('label-autoplay');
+            const iconEl = document.getElementById('icon-play');
+            if (autoplayTimer) {
+                clearInterval(autoplayTimer);
+                autoplayTimer = null;
+                labelEl.textContent = 'Auto-Play';
+                iconEl.classList.replace('text-rose-400', 'text-emerald-400');
+            } else {
+                labelEl.textContent = 'Stop';
+                iconEl.classList.replace('text-emerald-400', 'text-rose-400');
+                autoplayTimer = setInterval(() => {
+                    nextSlide();
+                }, 4500);
+            }
+        }
+
+        // Mouse & Touch Panning / Zooming
+        viewportEl.addEventListener('mousedown', (e) => {
+            if (e.target.closest('.prezi-node')) return;
+            isDragging = true;
+            dragStart = { x: e.clientX, y: e.clientY };
+            cameraStart = { x: camera.x, y: camera.y };
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            const dx = (e.clientX - dragStart.x) / camera.zoom;
+            const dy = (e.clientY - dragStart.y) / camera.zoom;
+            camera.x = cameraStart.x - dx;
+            camera.y = cameraStart.y - dy;
+            updateCameraTransform(false);
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDragging = false;
+        });
+
+        viewportEl.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const zoomFactor = e.deltaY < 0 ? 1.12 : 0.89;
+            camera.zoom = Math.min(2.4, Math.max(0.11, camera.zoom * zoomFactor));
+            updateCameraTransform(false);
+        }, { passive: false });
+
+        let lastTouchDist = null;
+        viewportEl.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+                isDragging = true;
+                dragStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                cameraStart = { x: camera.x, y: camera.y };
+            } else if (e.touches.length === 2) {
+                isDragging = false;
+                lastTouchDist = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                );
+            }
+        }, { passive: true });
+
+        viewportEl.addEventListener('touchmove', (e) => {
+            if (e.touches.length === 1 && isDragging) {
+                const dx = (e.touches[0].clientX - dragStart.x) / camera.zoom;
+                const dy = (e.touches[0].clientY - dragStart.y) / camera.zoom;
+                camera.x = cameraStart.x - dx;
+                camera.y = cameraStart.y - dy;
+                updateCameraTransform(false);
+            } else if (e.touches.length === 2 && lastTouchDist) {
+                const dist = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                );
+                const factor = dist / lastTouchDist;
+                camera.zoom = Math.min(2.4, Math.max(0.18, camera.zoom * factor));
+                lastTouchDist = dist;
+                updateCameraTransform(false);
+            }
+        }, { passive: true });
+
+        viewportEl.addEventListener('touchend', () => {
+            isDragging = false;
+            lastTouchDist = null;
+        });
+
+        // Keyboard Shortcuts
+        window.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+            if (e.key === 'ArrowRight' || e.key === ' ') {
+                e.preventDefault();
+                nextSlide();
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                prevSlide();
+            } else if (e.key === 'ArrowUp' || e.key === '+' || e.key === '=') {
+                e.preventDefault();
+                zoomBy(1.2);
+            } else if (e.key === 'ArrowDown' || e.key === '-') {
+                e.preventDefault();
+                zoomBy(0.82);
+            } else if (e.key.toLowerCase() === 't') {
+                e.preventDefault();
+                toggleCountdown();
+            } else if (e.key.toLowerCase() === 'o' || e.key === 'Escape') {
+                closeImageModal();
+                goToSlide(0);
+            }
+        });
+
+        const progressTrackEl = document.getElementById('progress-track');
+        if (progressTrackEl) {
+            progressTrackEl.addEventListener('click', (e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const ratio = (e.clientX - rect.left) / rect.width;
+                const targetIdx = Math.min(slides.length - 1, Math.max(0, Math.floor(ratio * slides.length)));
+                goToSlide(targetIdx);
+            });
+        }
+
+        // Radar Minimap Rendering & Click Navigation
+        const WORLD_BOUNDS = { minX: -6300, maxX: 4450, minY: -1550, maxY: 1550 };
+
+        function drawMinimapStatic() {
+            const canvas = document.getElementById('minimap-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+            const spanX = WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX;
+            const spanY = WORLD_BOUNDS.maxY - WORLD_BOUNDS.minY;
+
+            const toMiniX = (wx) => ((wx - WORLD_BOUNDS.minX) / spanX) * w;
+            const toMiniY = (wy) => ((wy - WORLD_BOUNDS.minY) / spanY) * h;
+
+            ctx.clearRect(0, 0, w, h);
+
+            mindMapData.branches.forEach((b, idx) => {
+                const prev = idx === 0 ? mindMapData : mindMapData.branches[idx - 1];
+                const x1 = toMiniX(prev.x), y1 = toMiniY(prev.y);
+                const x2 = toMiniX(b.x), y2 = toMiniY(b.y);
+                const midX = (x1 + x2) * 0.5;
+                const wave = y2 >= y1 ? 6 : -6;
+
+                ctx.strokeStyle = b.color + 'bb';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.bezierCurveTo(midX, y1 + wave, midX, y2 - wave, x2, y2);
+                ctx.stroke();
+
+                b.subBranches.forEach(s => {
+                    const sx = toMiniX(s.x), sy = toMiniY(s.y);
+                    ctx.strokeStyle = b.color + '77';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(x2, y2);
+                    ctx.bezierCurveTo(x2 + 10, y2 + (sy - y2) * 0.15, sx - (sx - x2) * 0.3, sy - (sy - y2) * 0.25, sx, sy);
+                    ctx.stroke();
+
+                    ctx.fillStyle = b.color;
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                ctx.fillStyle = b.color;
+                ctx.beginPath();
+                ctx.arc(x2, y2, 3.8, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.arc(toMiniX(mindMapData.x), toMiniY(mindMapData.y), 4.8, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function updateMinimapViewport() {
+            const minimap = document.getElementById('minimap');
+            const vpBox = document.getElementById('minimap-viewport');
+            if (!minimap || !vpBox) return;
+
+            const w = minimap.clientWidth || 160;
+            const h = minimap.clientHeight || 96;
+            const spanX = WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX;
+            const spanY = WORLD_BOUNDS.maxY - WORLD_BOUNDS.minY;
+
+            const viewWorldW = window.innerWidth / camera.zoom;
+            const viewWorldH = window.innerHeight / camera.zoom;
+
+            const boxW = Math.min(w, Math.max(14, (viewWorldW / spanX) * w));
+            const boxH = Math.min(h, Math.max(10, (viewWorldH / spanY) * h));
+            const centerX = ((camera.x - WORLD_BOUNDS.minX) / spanX) * w;
+            const centerY = ((camera.y - WORLD_BOUNDS.minY) / spanY) * h;
+
+            vpBox.style.width = `${boxW}px`;
+            vpBox.style.height = `${boxH}px`;
+            vpBox.style.left = `${Math.max(0, Math.min(w - boxW, centerX - boxW / 2))}px`;
+            vpBox.style.top = `${Math.max(0, Math.min(h - boxH, centerY - boxH / 2))}px`;
+        }
+
+        const minimapEl = document.getElementById('minimap');
+        if (minimapEl) {
+            minimapEl.addEventListener('click', (e) => {
+                const rect = minimapEl.getBoundingClientRect();
+                const ratioX = (e.clientX - rect.left) / rect.width;
+                const ratioY = (e.clientY - rect.top) / rect.height;
+                camera.x = WORLD_BOUNDS.minX + ratioX * (WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX);
+                camera.y = WORLD_BOUNDS.minY + ratioY * (WORLD_BOUNDS.maxY - WORLD_BOUNDS.minY);
+                updateCameraTransform(true);
+            });
+        }
+
+        // Slide Illustration Customization Modal
+        function openImageModal() {
+            const slide = slides[currentSlideIndex];
+            openImageModalFor(slide.nodeId);
+        }
+
+        function openImageModalFor(nodeId) {
+            const targetIdx = slides.findIndex(s => s.nodeId === nodeId && !s.isOverview);
+            if (targetIdx !== -1 && targetIdx !== currentSlideIndex) {
+                goToSlide(targetIdx);
+            }
+            const slide = slides[currentSlideIndex];
+            document.getElementById('modal-node-label').textContent = `Selected Slide: ${slide.title}`;
+            document.getElementById('input-image-url').value = customImages[nodeId] || '';
+            document.getElementById('input-image-file').value = '';
+            const modal = document.getElementById('image-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeImageModal() {
+            const modal = document.getElementById('image-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function applyNodeImage(nodeId, newUrl) {
+            if (newUrl) {
+                customImages[nodeId] = newUrl;
+            } else {
+                delete customImages[nodeId];
+            }
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(customImages));
+            } catch (e) {}
+
+            const slide = slides[currentSlideIndex];
+            const finalUrl = getNodeImage(nodeId, slide.image);
+            const canvasImg = document.getElementById(`img-node-${nodeId}`);
+            if (canvasImg) canvasImg.src = finalUrl;
+        }
+
+        function saveImageChange() {
+            const slide = slides[currentSlideIndex];
+            const urlInput = document.getElementById('input-image-url').value.trim();
+            const fileInput = document.getElementById('input-image-file');
+
+            if (fileInput.files && fileInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    applyNodeImage(slide.nodeId, evt.target.result);
+                    closeImageModal();
+                };
+                reader.readAsDataURL(fileInput.files[0]);
+            } else if (urlInput) {
+                applyNodeImage(slide.nodeId, urlInput);
+                closeImageModal();
+            } else {
+                closeImageModal();
+            }
+        }
+
+        function resetCurrentImage() {
+            const slide = slides[currentSlideIndex];
+            applyNodeImage(slide.nodeId, null);
+            closeImageModal();
+        }
+
+        // Initialize Presentation on Window Load
+        window.onload = function () {
+            buildCanvas();
+            drawMinimapStatic();
+            renderCountdown();
+            goToSlide(0);
+        };
+    </script>
+</body>
+</html>
